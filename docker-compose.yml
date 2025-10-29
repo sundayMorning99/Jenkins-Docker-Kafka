@@ -11,22 +11,37 @@ services:
     depends_on: [zookeeper]
     ports: ["9092:9092"]
     environment:
+      KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
     healthcheck:
-      test: ["CMD", "nc", "-z", "localhost", "9092"]
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 || exit 1"]
       interval: 10s
-      timeout: 5s
+      timeout: 10s
       retries: 10
-      start_period: 30s
+      start_period: 40s
 
   happiness-app:
     build: .
     volumes:
       - ./data:/app/data
       - ./images:/app/images
-      - ~/.kaggle/kaggle.json:/root/.kaggle/kaggle.json
+      - ~/.kaggle/kaggle.json:/root/.kaggle/kaggle.json:ro
     depends_on:
-          kafka:
-            condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      - PYTHONUNBUFFERED=1
+
+  happiness-consumer:
+    build: .
+    command: python src/consumer.py
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      - PYTHONUNBUFFERED=1

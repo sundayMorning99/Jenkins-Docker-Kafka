@@ -5,6 +5,5 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src ./src
-RUN mkdir -p data images
 
 CMD python src/download.py && python src/analyze.py
